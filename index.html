@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskManager</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="entete">
+        <div class="conteneur entete-ligne">
+            <h1>TaskManager</h1>
+            <div class="stats" id="zone-stats">
+                <div class="stat-carte
+                    <span>Total</span>
+                    <strong id="stat-total">0</strong>
+                </div>
+                <div class="stat-carte">
+                    <span>En attente</span>
+                    <strong id="stat-en-attente">0</strong>
+                </div>
+                <div class="stat-carte">
+                    <span>Terminées</span>
+                    <strong id="stat-terminees">0</strong>
+                </div>
+            </div>
+        </div>
+    </header>
+    <main class="conteneur grille-principale">
+        <div class="zone-messages id= zone-messages">
+            <p class="message erreur cache" id="message-erreur"></p>
+            <p class="message succes cache" id="message-succes"></p>
+        </div>
+        <section class="bloc formulaire-bloc">
+            <h2>Ajouter une tâche</h2>
+            <form id="task-form">
+                <input type="hidden" id="task-id" name="id">
+                <div class="champ">
+                    <label for="titre">Titre</label>
+                    <input type="text" id="titre" name="titre" required>
+                </div>
+                <div class="champ">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="3"></textarea>
+                </div>
+                <div class="champs-doubles">
+                    <div class="champ">
+                        <label for="priorite">Priorité</label>
+                        <select id="priorite" name="priorite">
+                            <option value="basse">Basse</option>
+                            <option value="moyenne" selected>Moyenne</option>
+                            <option value="haute">Haute</option>
+                        </select>
+                    </div>
+                    <div class="champ">
+                        <label for="date_limite">Date limite</label>
+                        <input type="date" id="date_limite" name="date_limite">
+                    </div>
+                </div>
+                <div class="actions-form">
+                    <button type="submit" id="btn-valider class="bouton bouton-principal">Valider</button>
+                    <button type="button" id="btn-annuler class="bouton bouton-secondaire cache">Annuler</
+                </div>
+                button>
+            </form>
+        </section>
+        <section class="bloc liste-bloc">
+            <h2>Mes tâches</h2>
+            <div class="barre-filtres">
+                <div class="champ recherche-champ">
+                    <label for="recherche">Recherche</label>
+                    <input type="search" id="recherche" name="recherche" placeholder="Rechercher...">
+                </div>
+                <div class="filtres-ligne">
+                    <div class="champ">
+                        <label for="filtre-statut">Statut</label>
+                        <select id="filtre-statut" name="filtre statut">
+                            <option value="tous">Tous</option>
+                            <option value="en_attente">En attente</option>
+                            <option value="terminee">Terminée</option>
+                        </select>
+                    </div>
+                    <div class="champ">
+                        <label for="filtre-priorite">Priorité</label>
+                        <select id="filtre-priorite" name="filtre_priorite">
+                            <option value="toutes">Toutes</option>
+                            <option value="basse">Basse</option>
+                            <option value="moyenne">Moyenne</option>
+                            <option value="haute">Haute</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div id="liste-taches class="liste-taches"></div>
+            <p id="aucune-tache" class="aucune-tache cache">Aucune tâche</p>
+        </section>
+    </main>
+    <footer class="pied-page">
+        <div class="conteneur">
+            <p>TaskManager</p>
+        </div>
+    </footer>
+    <script src="JS/script.js" defer></script>
+</body>
+</html>
