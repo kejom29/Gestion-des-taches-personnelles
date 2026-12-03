@@ -1,0 +1,38 @@
+
+name: TaskManager CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  verification:
+    name: Verification du projet
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Verifier la syntaxe PHP
+        run: |
+          find php -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Verifier le fichier JSON
+        run: php -r "json_decode(file_get_contents('data/tasks.json')); if (json_last_error() !== JSON_ERROR_NONE) { fwrite(STDERR, json_last_error_msg()); exit(1); }"
+
+      - name: Verifier les fichiers essentiels
+        run: |
+          test -f index.html
+          test -f css/style.css
+          test -f JS/script.js
+          test -f data/tasks.json
