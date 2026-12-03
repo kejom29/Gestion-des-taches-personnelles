@@ -1,4 +1,5 @@
 <?php
+
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
@@ -9,13 +10,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-const DATA_FILE  = __DIR__ . '/../data/tasks.json';
+const DATA_FILE = __DIR__ . '/../data/tasks.json';
 const PRIORITIES = ['low', 'medium', 'high'];
-const STATUSES   = ['pending', 'completed'];
+const STATUSES = ['pending', 'completed'];
 
 function respond(array $payload, int $code = 200): void {
     http_response_code($code);
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -31,50 +32,82 @@ function getInput(): array {
     return is_array($data) ? $data : [];
 }
 
-function clean($v): string {
-    return is_string($v) ? trim($v) : '';
+function clean($value): string {
+    return is_string($value) ? trim($value) : '';
 }
 
-function stats(array $list): array {
-    $done = count(array_filter($list, fn($t) => ($t['status'] ?? '') === 'completed'));
-    return ['total' => count($list), 'completed' => $done, 'pending' => count($list) - $done];
+function validDateOrNull($value): ?string {
+    if ($value === null || $value === '') {
+        return null;
+    }
+    if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        respond(['error' => 'Date limite invalide (format AAAA-MM-JJ attendu)'], 400);
+    }
+    [$year, $month, $day] = array_map('intval', explode('-', $value));
+    if (!checkdate($month, $day, $year)) {
+        respond(['error' => 'Date limite invalide'], 400);
+    }
+    return $value;
+}
+
+function stats(array $tasks): array {
+    $completed = count(array_filter(
+        $tasks,
+        fn($task) => ($task['status'] ?? '') === 'completed'
+    ));
+    return [
+        'total' => count($tasks),
+        'completed' => $completed,
+        'pending' => count($tasks) - $completed
+    ];
 }
 
 /**
- * Ouvre tasks.json avec un verrou, exécute $fn($tasks) puis répond.
- * $fn retourne [codeHttp, payload, nouvelleListeOuNull].
- * Si la 3e valeur n'est pas null, le fichier est réécrit.
+ * Lit tasks.json avec verrouillage.
+ * Le callback retourne [code HTTP, réponse JSON, nouvelle liste ou null].
  */
-function withTasks(callable $fn, bool $write = true): void {
-    $dir = dirname(DATA_FILE);
-    if (!is_dir($dir)) {
-        mkdir($dir, 0775, true);
+function withTasks(callable $callback, bool $write = true): void
+{
+    $directory = dirname(DATA_FILE);
+    if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+        respond(['error' => 'Impossible de créer le dossier data'], 500);
     }
-
-    $fp = fopen(DATA_FILE, 'c+');
-    if (!$fp) {
-        respond(['error' => 'Impossible d\'ouvrir tasks.json'], 500);
+    $handle = fopen(DATA_FILE, 'c+');
+    if (!$handle) {
+        respond(['error' => 'Impossible d’ouvrir data/tasks.json'], 500);
     }
-    flock($fp, $write ? LOCK_EX : LOCK_SH);
-
-    $raw   = stream_get_contents($fp);
+    if (!flock($handle, $write ? LOCK_EX : LOCK_SH)) {
+        fclose($handle);
+        respond(['error' => 'Impossible de verrouiller tasks.json'], 500);
+    }
+    rewind($handle);
+    $raw = stream_get_contents($handle);
     $tasks = trim($raw) === '' ? [] : json_decode($raw, true);
-    if (!is_array($tasks)) {
-        flock($fp, LOCK_UN);
-        fclose($fp);
-        respond(['error' => 'tasks.json invalide'], 500);
+    if (!is_array($tasks) || !array_is_list($tasks)) {
+        flock($handle, LOCK_UN);
+        fclose($handle);
+        respond(['error' => 'tasks.json doit contenir un tableau JSON (exemple : [])'], 500);
     }
-
-    [$code, $payload, $newList] = $fn($tasks);
-
-    if ($newList !== null) {
-        ftruncate($fp, 0);
-        rewind($fp);
-        fwrite($fp, json_encode(array_values($newList), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-        fflush($fp);
+    [$statusCode, $payload, $newTasks] = $callback($tasks);
+    if ($newTasks !== null) {
+        $json = json_encode(
+            array_values($newTasks),
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+        );
+        if ($json === false) {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+            respond(['error' => 'Impossible de convertir les tâches en JSON'], 500);
+        }
+        rewind($handle);
+        if (!ftruncate($handle, 0) || fwrite($handle, $json) === false) {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+            respond(['error' => 'Impossible d’enregistrer tasks.json'], 500);
+        }
+        fflush($handle);
     }
-
-    flock($fp, LOCK_UN);
-    fclose($fp);
-    respond($payload, $code);
+    flock($handle, LOCK_UN);
+    fclose($handle);
+    respond($payload, $statusCode);
 }
