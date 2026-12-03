@@ -2,15 +2,28 @@
 require __DIR__ . '/config.php';
 requireMethod(['GET']);
 
-$q  = mb_strtolower($_GET['search'] ?? '');
-$st = $_GET['status'] ?? '';
-$pr = $_GET['priority'] ?? '';
+$search = mb_strtolower(trim($_GET['search'] ?? ''));
+$status = $_GET['status'] ?? '';
+$priority = $_GET['priority'] ?? '';
 
-withTasks(function (array $tasks) use ($q, $st, $pr) {
-    $res = array_filter($tasks, fn($t) =>
-        (!$st || $st === 'all' || ($t['status'] ?? '') === $st) &&
-        (!$pr || $pr === 'all' || ($t['priority'] ?? '') === $pr) &&
-        (!$q  || str_contains(mb_strtolower(($t['title'] ?? '') . ' ' . ($t['description'] ?? '')), $q))
-    );
-    return [200, ['tasks' => array_values($res), 'stats' => stats($tasks)], null];
+withTasks(function (array $tasks) use ($search, $status, $priority) {
+    $filtered = array_filter($tasks, function ($task) use ($search, $status, $priority) {
+        $statusMatches = !$status || $status === 'all' ||
+            ($task['status'] ?? '') === $status;
+        $priorityMatches = !$priority || $priority === 'all' ||
+            ($task['priority'] ?? '') === $priority;
+
+        $content = mb_strtolower(
+            ($task['title'] ?? '') . ' ' . ($task['description'] ?? '')
+        );
+        $searchMatches = !$search || str_contains($content, $search);
+
+        return $statusMatches && $priorityMatches && $searchMatches;
+    });
+
+    return [
+        200,
+        ['tasks' => array_values($filtered), 'stats' => stats($tasks)],
+        null
+    ];
 }, false);

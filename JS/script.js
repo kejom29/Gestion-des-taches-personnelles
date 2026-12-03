@@ -1,3 +1,8 @@
+// TaskManager - JavaScript
+// Contrat commun avec PHP : title, description, priority, status, due_date
+// Priorités API : low, medium, high
+// Statuts API : pending, completed
+
 const form = document.getElementById('task-form');
 const champId = document.getElementById('task-id');
 const champTitre = document.getElementById('titre');
@@ -60,6 +65,7 @@ let taches = [];
 function afficherMessage(texte, erreur = false) {
   messageErreur.classList.add('cache');
   messageSucces.classList.add('cache');
+
   const zone = erreur ? messageErreur : messageSucces;
   zone.textContent = texte;
   zone.classList.remove('cache');
@@ -67,22 +73,28 @@ function afficherMessage(texte, erreur = false) {
 
 async function appeler(url, donnees = null, methode = 'GET') {
   boutonValider.disabled = true;
+
   try {
     const options = { method: methode };
+
     if (donnees !== null) {
       options.headers = { 'Content-Type': 'application/json' };
       options.body = JSON.stringify(donnees);
     }
+
     const reponse = await fetch(url, options);
     let resultat;
+
     try {
       resultat = await reponse.json();
     } catch {
       throw new Error('Le serveur a renvoyé une réponse invalide.');
     }
+
     if (!reponse.ok) {
       throw new Error(resultat.error || resultat.message || 'Erreur du serveur.');
     }
+
     return resultat;
   } catch (erreur) {
     afficherMessage(erreur.message || 'Erreur réseau.', true);
@@ -94,11 +106,14 @@ async function appeler(url, donnees = null, methode = 'GET') {
 
 async function chargerTaches() {
   const resultat = await appeler(URL_AFFICHER);
+
   if (!resultat) return;
+
   if (!Array.isArray(resultat.tasks)) {
     afficherMessage('Format de réponse inattendu depuis afficher.php.', true);
     return;
   }
+
   taches = resultat.tasks;
   afficher();
 }
@@ -106,22 +121,28 @@ async function chargerTaches() {
 function afficher() {
   const texte = recherche.value.trim().toLowerCase();
   liste.textContent = '';
+
   const visibles = taches.filter((tache) => {
     const titre = tache.title || '';
     const description = tache.description || '';
     const statutUI = STATUT_VERS_UI[tache.status] || '';
     const prioriteUI = PRIORITE_VERS_UI[tache.priority] || '';
+
     const bonTexte = (titre + ' ' + description).toLowerCase().includes(texte);
     const bonStatut =
       filtreStatut.value === 'tous' || statutUI === filtreStatut.value;
     const bonnePriorite =
       filtrePriorite.value === 'toutes' || prioriteUI === filtrePriorite.value;
+
     return bonTexte && bonStatut && bonnePriorite;
   });
+
   aucuneTache.classList.toggle('cache', visibles.length !== 0);
+
   visibles.forEach((tache) => {
     liste.appendChild(creerLigne(tache));
   });
+
   const terminees = taches.filter((tache) => tache.status === 'completed').length;
   statTotal.textContent = taches.length;
   statTerminees.textContent = terminees;
@@ -144,12 +165,14 @@ function formaterDate(dateISO) {
 function creerLigne(tache) {
   const prioriteUI = PRIORITE_VERS_UI[tache.priority] || 'moyenne';
   const statutUI = STATUT_VERS_UI[tache.status] || 'en_attente';
+
   const ligne = creer('div', 'tache prio-' + prioriteUI);
   ligne.dataset.id = tache.id;
   ligne.dataset.statut = statutUI;
   ligne.dataset.priorite = prioriteUI;
 
   const gauche = creer('div', 'tache-gauche');
+
   const caseFaite = creer('input', 'tache-faite');
   caseFaite.type = 'checkbox';
   caseFaite.checked = tache.status === 'completed';
@@ -158,6 +181,7 @@ function creerLigne(tache) {
 
   const contenu = document.createElement('div');
   const ligneTitre = creer('div', 'tache-titre-ligne');
+
   ligneTitre.appendChild(creer('span', 'tache-titre', tache.title || ''));
   ligneTitre.appendChild(creer(
     'span',
@@ -174,27 +198,32 @@ function creerLigne(tache) {
   const dateCreation = tache.created_at
     ? formaterDate(tache.created_at.substring(0, 10))
     : '-';
+
   dates.appendChild(creer('span', '', 'Création : ' + dateCreation));
   dates.appendChild(creer('span', '', 'Limite : ' + formaterDate(tache.due_date)));
 
   contenu.appendChild(ligneTitre);
   contenu.appendChild(creer('p', 'tache-desc', tache.description || ''));
   contenu.appendChild(dates);
+
   gauche.appendChild(caseFaite);
   gauche.appendChild(contenu);
 
   const boutons = creer('div', 'tache-boutons');
+
   const btnModifier = creer('button', 'bouton bouton-petit bouton-editer', 'Modifier');
   btnModifier.type = 'button';
   btnModifier.addEventListener('click', () => remplirFormulaire(tache));
+
   const btnSupprimer = creer('button', 'bouton bouton-petit bouton-supprimer', 'Supprimer');
   btnSupprimer.type = 'button';
   btnSupprimer.addEventListener('click', () => supprimer(tache));
+
   boutons.appendChild(btnModifier);
   boutons.appendChild(btnSupprimer);
-
   ligne.appendChild(gauche);
   ligne.appendChild(boutons);
+
   return ligne;
 }
 
@@ -207,19 +236,23 @@ function reinitialiserFormulaire() {
 
 async function ajouterOuModifier(event) {
   event.preventDefault();
+
   if (champTitre.value.trim() === '') {
     afficherMessage('Le titre est obligatoire.', true);
     champTitre.focus();
     return;
   }
+
   const donnees = {
     title: champTitre.value.trim(),
     description: champDescription.value.trim(),
     priority: PRIORITE_VERS_API[champPriorite.value],
     due_date: champDateLimite.value || null
   };
+
   const modification = champId.value !== '';
   let resultat;
+
   if (modification) {
     donnees.id = champId.value;
     const ancienne = taches.find((tache) => String(tache.id) === champId.value);
@@ -228,6 +261,7 @@ async function ajouterOuModifier(event) {
   } else {
     resultat = await appeler(URL_AJOUTER, donnees, 'POST');
   }
+
   if (resultat) {
     afficherMessage(modification ? 'Tâche modifiée.' : 'Tâche ajoutée.');
     reinitialiserFormulaire();
@@ -249,11 +283,13 @@ function remplirFormulaire(tache) {
 async function changerStatut(tache) {
   const nouveauStatut =
     tache.status === 'completed' ? 'pending' : 'completed';
+
   const resultat = await appeler(
     URL_MODIFIER,
     { id: tache.id, status: nouveauStatut },
     'POST'
   );
+
   if (resultat) {
     afficherMessage('Statut modifié.');
     await chargerTaches();
@@ -262,11 +298,13 @@ async function changerStatut(tache) {
 
 async function supprimer(tache) {
   if (!confirm('Supprimer cette tâche ?')) return;
+
   const resultat = await appeler(
     URL_SUPPRIMER,
     { id: tache.id },
     'POST'
   );
+
   if (resultat) {
     afficherMessage('Tâche supprimée.');
     await chargerTaches();
