@@ -42,4 +42,3 @@ des tâches personnelles simplement.
 ## Stockage des données
 
 Les données seront stockées dans un fichier JSON.
-Aucune base de données ne sera utilisée.

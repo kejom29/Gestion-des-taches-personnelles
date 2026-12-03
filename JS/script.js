@@ -1,4 +1,3 @@
-
 const form = document.getElementById('task-form');
 const champId = document.getElementById('task-id');
 const champTitre = document.getElementById('titre');
