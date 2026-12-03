@@ -1,4 +1,6 @@
+
 <?php
+
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
@@ -50,6 +52,7 @@ function validDateOrNull($value): ?string
     }
 
     [$year, $month, $day] = array_map('intval', explode('-', $value));
+
     if (!checkdate($month, $day, $year)) {
         respond(['error' => 'Date limite invalide'], 400);
     }
@@ -84,6 +87,7 @@ function withTasks(callable $callback, bool $write = true): void
     }
 
     $handle = fopen(DATA_FILE, 'c+');
+
     if (!$handle) {
         respond(['error' => 'Impossible d’ouvrir data/tasks.json'], 500);
     }
@@ -118,11 +122,13 @@ function withTasks(callable $callback, bool $write = true): void
         }
 
         rewind($handle);
+
         if (!ftruncate($handle, 0) || fwrite($handle, $json) === false) {
             flock($handle, LOCK_UN);
             fclose($handle);
             respond(['error' => 'Impossible d’enregistrer tasks.json'], 500);
         }
+
         fflush($handle);
     }
 

@@ -1,5 +1,8 @@
+
 <?php
+
 require __DIR__ . '/config.php';
+
 requireMethod(['POST', 'PUT']);
 
 $data = getInput();

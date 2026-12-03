@@ -1,5 +1,8 @@
+
 <?php
+
 require __DIR__ . '/config.php';
+
 requireMethod(['GET']);
 
 $search = mb_strtolower(trim($_GET['search'] ?? ''));
